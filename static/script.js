@@ -175,14 +175,14 @@ async function pollHealth() {
     // Only the currently active provider is ever green — the other one is
     // always red, regardless of whether it happens to be reachable, so the
     // UI makes it obvious at a glance which backend is actually in use.
-    const activeIsOllama = data.llm_provider === "ollama";
-    setDot("dot-ollama", activeIsOllama && data.ollama_ok);
-    setDot("dot-groq", !activeIsOllama && data.ollama_ok);
+    const activeIsGemini = data.llm_provider === "gemini";
+    setDot("dot-gemini", activeIsGemini && data.llm_ok);
+    setDot("dot-groq", !activeIsGemini && data.llm_ok);
 
     document.getElementById("model-name").textContent = `${data.db} · ${data.model}`;
   } catch (e) {
     setDot("dot-mongo", false);
-    setDot("dot-ollama", false);
+    setDot("dot-gemini", false);
     setDot("dot-groq", false);
   }
 }
@@ -224,8 +224,8 @@ function populateModelSelect(data) {
     modelSelect.appendChild(group);
   };
 
-  addGroup("Ollama (local)", "ollama", data.ollama.models, data.ollama.default_model);
   addGroup("Groq (hosted)", "groq", data.groq.models, data.groq.default_model);
+  addGroup("Gemini (hosted)", "gemini", data.gemini.models, data.gemini.default_model);
 
   const activeIdx = llmOptions.findIndex(
     (o) => o.provider === data.active_provider && o.model === data.active_model
@@ -236,8 +236,8 @@ function populateModelSelect(data) {
     modelSelect.value = 0;
   }
 
-  setDot("dot-ollama", data.active_provider === "ollama" && data.ollama.reachable);
   setDot("dot-groq", data.active_provider === "groq" && data.groq.reachable);
+  setDot("dot-gemini", data.active_provider === "gemini" && data.gemini.reachable);
 }
 
 modelSelect.addEventListener("change", async () => {

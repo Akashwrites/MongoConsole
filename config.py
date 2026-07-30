@@ -1,5 +1,5 @@
 """Config — override any of these with environment variables, e.g.:
-  MONGO_URI="mongodb://localhost:27017" MONGO_DB="shop" OLLAMA_MODEL="llama3.1"
+  MONGO_URI="mongodb://localhost:27017" MONGO_DB="shop" GEMINI_MODEL="gemini-2.0-flash"
 MONGO_DB is only the *default* database — callers can target any other
 database on the same server via the "database" field on each request.
 
@@ -14,12 +14,13 @@ load_dotenv()
 
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
 DEFAULT_MONGO_DB = os.environ.get("MONGO_DB", "test")
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.1")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_BASE_URL = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta")
 
-# Which LLM backend to use: "ollama" (local, default) or "groq" (hosted,
-# OpenAI-compatible API). Switch with LLM_PROVIDER=groq.
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "ollama").strip().lower()
+# Which LLM backend to use: "groq" or "gemini".
+# Switch with LLM_PROVIDER=groq.
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "groq").strip().lower()
 
 # Groq settings — the key is ALWAYS read from the environment, never
 # hardcoded here or anywhere else in the codebase. Set it before starting
@@ -46,11 +47,10 @@ MAX_AFFECTED_PREVIEW = int(os.environ.get("MAX_AFFECTED_PREVIEW", 5))  # sample 
 # find_one() on each of them before the LLM is even called.
 SCHEMA_CACHE_TTL = float(os.environ.get("SCHEMA_CACHE_TTL", 30))  # seconds
 
-# How long Ollama is given to respond to a single /api/chat call.
-OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", 120))
+# How long Gemini is given to respond.
+GEMINI_TIMEOUT = float(os.environ.get("GEMINI_TIMEOUT", 30))
 
-# How long Groq is given to respond. It's a hosted API (no local model
-# warm-up), so the default is much shorter than OLLAMA_TIMEOUT.
+# How long Groq is given to respond.
 GROQ_TIMEOUT = float(os.environ.get("GROQ_TIMEOUT", 30))
 
 # If the model's answer fails validation (bad JSON, unknown collection,

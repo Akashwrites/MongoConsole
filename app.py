@@ -52,10 +52,9 @@ from pymongo.errors import PyMongoError
 
 from config import (
     DEFAULT_MONGO_DB,
-    OLLAMA_URL,
-    OLLAMA_MODEL,
     LLM_PROVIDER,
     GROQ_MODEL,
+    GEMINI_MODEL,
     ALLOWED_OPERATIONS,
     WRITE_OPERATIONS,
     DESTRUCTIVE_OPERATIONS,
@@ -68,8 +67,8 @@ from llm import (
     close_http_client,
     get_active,
     set_active,
-    probe_ollama,
     probe_groq,
+    probe_gemini,
 )
 from prompts import build_system_prompt
 from query_engine import run_query, build_affected_preview, execute_write
@@ -124,18 +123,9 @@ def root():
     return FileResponse("static/index.html")
 
 
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon_ico():
-    return FileResponse("static/favicon.ico", media_type="image/x-icon")
-
-
-@app.get("/favicon.png", include_in_schema=False)
-def favicon_png():
-    return FileResponse("static/favicon.png", media_type="image/png")
-
-
-@app.get("/favicon.svg", include_in_schema=False)
-def favicon_svg():
     return FileResponse("static/favicon.svg", media_type="image/svg+xml")
 
 
@@ -292,7 +282,7 @@ async def health(db: Optional[str] = Query(default=None)):
     if active["provider"] == "groq":
         llm_ok, _ = await probe_groq()
     else:
-        llm_ok, _ = await probe_ollama()
+        llm_ok, _ = await probe_gemini()
 
     db_name = (db or DEFAULT_MONGO_DB).strip() or DEFAULT_MONGO_DB
     return {
@@ -310,13 +300,13 @@ async def llm_status():
     currently active, plus which models are actually available on each
     backend right now (so the dropdown only offers things that'll work)."""
     active = get_active()
-    ollama_ok, ollama_models = await probe_ollama()
     groq_ok, groq_models = await probe_groq()
+    gemini_ok, gemini_models = await probe_gemini()
     return {
         "active_provider": active["provider"],
         "active_model": active["model"],
-        "ollama": {"reachable": ollama_ok, "models": ollama_models, "default_model": OLLAMA_MODEL},
         "groq": {"reachable": groq_ok, "models": groq_models, "default_model": GROQ_MODEL},
+        "gemini": {"reachable": gemini_ok, "models": gemini_models, "default_model": GEMINI_MODEL},
     }
 
 
