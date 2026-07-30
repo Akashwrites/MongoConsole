@@ -137,8 +137,6 @@ def list_databases():
         names = [n for n in client.list_database_names() if n.lower() not in _RESERVED_DB_NAMES]
     except PyMongoError as e:
         raise HTTPException(status_code=502, detail=f"Could not list databases: {e}")
-    if DEFAULT_MONGO_DB not in names:
-        names.insert(0, DEFAULT_MONGO_DB)  # not created yet, but still selectable/creatable
     return {"databases": names, "default": DEFAULT_MONGO_DB}
 
 

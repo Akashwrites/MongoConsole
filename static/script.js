@@ -140,11 +140,9 @@ async function loadDatabases() {
   try {
     const res = await fetch("/api/databases");
     const data = await res.json();
-    // Keep currentDb if it still exists, otherwise use default (if it exists) or empty string
+    // Keep currentDb if it still exists, otherwise leave it empty (which selects the placeholder)
     if (currentDb && !data.databases.includes(currentDb)) {
       currentDb = "";
-    } else if (!currentDb && data.default) {
-      currentDb = data.default;
     }
 
     dbSelect.innerHTML = "";
@@ -166,13 +164,21 @@ async function loadDatabases() {
     // Fall back silently — requests will use the server's own default db.
   }
   pollHealth();
-  if (currentDb) loadSchema(currentDb);
+  if (currentDb) {
+    loadSchema(currentDb);
+  } else if (sidebarTree) {
+    sidebarTree.innerHTML = `<div class="tree-empty">(no database selected)</div>`;
+  }
 }
 
 dbSelect.addEventListener("change", () => {
   currentDb = dbSelect.value;
   pollHealth();
-  if (currentDb) loadSchema(currentDb);
+  if (currentDb) {
+    loadSchema(currentDb);
+  } else if (sidebarTree) {
+    sidebarTree.innerHTML = `<div class="tree-empty">(no database selected)</div>`;
+  }
 });
 
 // ---------------- health status ----------------
