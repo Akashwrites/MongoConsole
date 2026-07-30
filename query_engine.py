@@ -105,6 +105,18 @@ def execute_write(query: Dict[str, Any], db: Database) -> Dict[str, Any]:
     if operation not in WRITE_OPERATIONS:
         raise HTTPException(status_code=400, detail=f"Not a write operation: {operation}")
 
+    if operation == "drop_database":
+        from db import client, _RESERVED_DB_NAMES, invalidate_schema_cache as _invalidate
+        db_name = query.get("database") or db.name
+        if db_name.lower() in _RESERVED_DB_NAMES:
+            raise HTTPException(status_code=400, detail=f"Cannot drop reserved system database '{db_name}'.")
+        try:
+            client.drop_database(db_name)
+        except PyMongoError as e:
+            raise HTTPException(status_code=400, detail=f"Could not drop database: {e}")
+        _invalidate(db_name)
+        return {"message": f"Dropped database '{db_name}'.", "db_changed": True}
+
     collection_name = query.get("collection")
     if not collection_name or not _VALID_COLLECTION_NAME.match(collection_name):
         raise HTTPException(status_code=400, detail="Invalid or missing collection name.")

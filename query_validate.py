@@ -41,6 +41,12 @@ def validate_query(db: Database, query: Dict[str, Any]) -> Optional[str]:
     if operation == "list_collections":
         return None
 
+    if operation == "drop_database":
+        # drop_database doesn't target a collection; it targets a whole database.
+        # The database name comes from query["database"] (or defaults to the
+        # currently selected one in app.py), so nothing extra to validate here.
+        return None
+
     if operation not in (ALLOWED_OPERATIONS | WRITE_OPERATIONS):
         return f"'{operation}' is not a valid operation."
 

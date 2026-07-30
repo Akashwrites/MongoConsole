@@ -221,6 +221,24 @@ async def _generate_query(db: Database, prompt: str) -> Dict[str, Any]:
     return query
 
 
+def _build_drop_db_preview(db: Database) -> Dict[str, Any]:
+    """Build an affected-documents preview for drop_database: show every
+    collection in the database and how many documents each contains."""
+    try:
+        collections = sorted(db.list_collection_names())
+        sample = [
+            {"collection": name, "documents": db[name].estimated_document_count()}
+            for name in collections
+        ]
+        total = sum(row["documents"] for row in sample)
+        return {
+            "affected_count": total,
+            "affected_sample": to_jsonable(sample),
+        }
+    except PyMongoError as e:
+        return {"affected_count": 0, "affected_sample": [], "affected_error": str(e)}
+
+
 @app.post("/api/query")
 async def api_query(req: QueryRequest):
     if not req.prompt.strip():
@@ -229,7 +247,7 @@ async def api_query(req: QueryRequest):
     db = get_db(req.database)
     query = await _generate_query(db, req.prompt)
 
-    if not query.get("collection") and query.get("operation") != "list_collections":
+    if not query.get("collection") and query.get("operation") not in ("list_collections", "drop_database"):
         raise HTTPException(
             status_code=400,
             detail=query.get("error") or "The model couldn't map this question to your data.",
@@ -246,7 +264,9 @@ async def api_query(req: QueryRequest):
     if operation in WRITE_OPERATIONS:
         # Preview only — nothing is written until the user confirms via /api/execute.
         preview: Dict[str, Any] = {"query": query, "requires_confirmation": True}
-        if operation in DESTRUCTIVE_OPERATIONS:
+        if operation == "drop_database":
+            preview.update(_build_drop_db_preview(target_db))
+        elif operation in DESTRUCTIVE_OPERATIONS:
             preview.update(build_affected_preview(target_db, query))
         return preview
 

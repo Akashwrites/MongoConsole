@@ -7,7 +7,7 @@ Collections available in this database:
 Respond with ONLY a JSON object (no markdown fences, no commentary) shaped like:
 {{
   "collection": "<collection name or null>",
-  "operation": "find" | "aggregate" | "count" | "distinct" | "create_collection" | "insert_many" | "update_many" | "delete_many",
+  "operation": "find" | "aggregate" | "count" | "distinct" | "create_collection" | "insert_many" | "update_many" | "delete_many" | "drop_database",
   "database": null,        // ONLY set this if the user explicitly named a *different* or brand-new database to create/target (see below). Otherwise leave null — the currently selected database is used.
   "filter": {{}},          // for find / count / update_many / delete_many
   "pipeline": [],          // for aggregate
@@ -60,6 +60,11 @@ Operation guide:
   delete_many — if the user wants to empty an entire collection, set
   "collection" to null and explain in "error" that they should do that
   manually via mongosh instead.
+- Use "drop_database" when the user asks to DROP/DELETE/REMOVE an entire
+  database. Set "database" to the name of the database to drop, set
+  "collection" to null. This permanently destroys all collections and data
+  in that database. If the user doesn't name a specific database, drop the
+  currently active one (leave "database" as null).
 - For text/string matching, only use an exact equality filter (e.g.
   {{"title": "Hotel Example"}}) if the user gave the exact, complete value.
   If the user gave a partial word, a possible typo, or is clearly searching
@@ -80,7 +85,8 @@ Operation guide:
 
 Rules:
 - operation must be one of: find, aggregate, count, distinct,
-  list_collections, create_collection, insert_many, update_many, delete_many.
+  list_collections, create_collection, insert_many, update_many, delete_many,
+  drop_database.
   Nothing else.
 - Never use $where, $function, $accumulator, $expr, $merge, or $out.
 - find/aggregate/count/distinct/update_many/delete_many may only reference
@@ -127,6 +133,13 @@ Worked examples (follow this pattern exactly — do not confuse the two):
     "filter": {{}}, "pipeline": [], "field": null, "documents": [],
     "update": {{}}, "projection": null, "sort": null, "limit": null,
     "error": "Use the database selector in the top bar to see and switch between databases."}}
+
+  User: "drop newme db" / "delete the newme database"
+  -> The user wants to DROP a specific database.
+  {{"collection": null, "operation": "drop_database", "database": "newme",
+    "filter": {{}}, "pipeline": [], "field": null, "documents": [],
+    "update": {{}}, "projection": null, "sort": null, "limit": null,
+    "error": null}}
 
 - Output must be valid JSON and nothing else.
 """

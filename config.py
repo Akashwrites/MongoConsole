@@ -33,8 +33,8 @@ GROQ_BASE_URL = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 ALLOWED_OPERATIONS = {"find", "aggregate", "count", "distinct", "list_collections"}
-WRITE_OPERATIONS = {"create_collection", "insert_many", "update_many", "delete_many"}
-DESTRUCTIVE_OPERATIONS = {"update_many", "delete_many"}  # get an affected-docs preview
+WRITE_OPERATIONS = {"create_collection", "insert_many", "update_many", "delete_many", "drop_database"}
+DESTRUCTIVE_OPERATIONS = {"update_many", "delete_many", "drop_database"}  # get an affected-docs preview
 
 MAX_RESULTS = int(os.environ.get("MAX_RESULTS", 50))
 MAX_INSERT_DOCS = int(os.environ.get("MAX_INSERT_DOCS", 100))
