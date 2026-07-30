@@ -140,16 +140,28 @@ async function loadDatabases() {
   try {
     const res = await fetch("/api/databases");
     const data = await res.json();
-    currentDb = data.default;
+    // Keep currentDb if it still exists, otherwise use default (if it exists) or empty string
+    if (currentDb && !data.databases.includes(currentDb)) {
+      currentDb = "";
+    } else if (!currentDb && data.default) {
+      currentDb = data.default;
+    }
 
     dbSelect.innerHTML = "";
+    
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select or create a database";
+    placeholder.disabled = true;
+    dbSelect.appendChild(placeholder);
+
     data.databases.forEach((name) => {
       const opt = document.createElement("option");
       opt.value = name;
       opt.textContent = name;
       dbSelect.appendChild(opt);
     });
-    dbSelect.value = currentDb;
+    dbSelect.value = currentDb || "";
   } catch (e) {
     // Fall back silently — requests will use the server's own default db.
   }
@@ -366,7 +378,7 @@ function fillSuccess(cell, query, results) {
   body.appendChild(resultBlock);
 }
 
-const DESTRUCTIVE_OPS = new Set(["update_many", "delete_many"]);
+const DESTRUCTIVE_OPS = new Set(["update_many", "delete_many", "drop_database"]);
 
 function fillWritePreview(cell, query, meta = {}) {
   const body = cell.querySelector(".cell-body");
@@ -374,7 +386,7 @@ function fillWritePreview(cell, query, meta = {}) {
 
   const wrap = document.createElement("div");
   wrap.className = "write-preview";
-  if (query.operation === "delete_many") wrap.classList.add("write-preview-danger");
+  if (DESTRUCTIVE_OPS.has(query.operation)) wrap.classList.add("write-preview-danger");
 
   wrap.innerHTML = `
     <div class="block-label">proposed write — confirm to run</div>
@@ -427,6 +439,7 @@ function fillWritePreview(cell, query, meta = {}) {
       });
       const data = await res.json();
       settle(res.ok ? "success" : "error", res.ok ? data.message : data.detail || "Failed.");
+      if (res.ok && data.db_changed) await loadDatabases();
       if (res.ok && currentDb) loadSchema(currentDb);
     } catch (err) {
       settle("error", `Could not reach the server: ${err}`);
