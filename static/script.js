@@ -194,8 +194,8 @@ async function pollHealth() {
     // always red, regardless of whether it happens to be reachable, so the
     // UI makes it obvious at a glance which backend is actually in use.
     const activeIsGemini = data.llm_provider === "gemini";
-    setDot("dot-gemini", activeIsGemini && data.ollama_ok);
-    setDot("dot-groq", !activeIsGemini && data.ollama_ok);
+    setDot("dot-gemini", activeIsGemini && data.llm_ok);
+    setDot("dot-groq", !activeIsGemini && data.llm_ok);
 
     document.getElementById("model-name").textContent = `${data.db} · ${data.model}`;
   } catch (e) {

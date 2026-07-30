@@ -1,10 +1,10 @@
 """
-Mongo Console — natural language -> MongoDB query, via a local Ollama model.
+Mongo Console — natural language -> MongoDB query, via a hosted LLM.
 
 Flow:
   1. Browser sends a plain-English question (+ which database to target) to
      POST /api/query
-  2. We describe that DB's collections/fields to Ollama and ask it to
+  2. We describe that DB's collections/fields to the LLM and ask it to
      respond with ONE JSON query object (find / aggregate / count / distinct,
      or a write: create_collection / insert_many / update_many / delete_many)
   3a. Read queries are validated + run against MongoDB immediately.
@@ -33,7 +33,7 @@ safety.py and query_engine.py for the actual enforcement:
 This module is intentionally just routing glue — see:
   config.py        constants / env vars
   db.py            Mongo connection, db/collection resolution, cached schema
-  llm.py           Ollama client + JSON extraction
+  llm.py           LLM client + JSON extraction
   prompts.py       system prompt text
   safety.py        operator blocklist/allowlist, JSON-safe conversion
   query_engine.py  run_query / build_affected_preview / execute_write
@@ -149,7 +149,7 @@ def get_database_schema(db: Optional[str] = Query(default=None)):
 
 
 async def _generate_query(db: Database, prompt: str) -> Dict[str, Any]:
-    """Ask Ollama for a query; if the answer doesn't parse or fails
+    """Ask the LLM for a query; if the answer doesn't parse or fails
     validation, send the concrete problem back to the model and ask it to
     fix just that, up to MAX_LLM_ATTEMPTS total tries. This is what lets an
     oddly-phrased or "twisted" request still land on a working query most

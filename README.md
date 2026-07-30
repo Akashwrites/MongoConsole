@@ -1,6 +1,6 @@
 # Mongo Console — ask your MongoDB data in plain English
 
-A tiny local website: type a question, a local Ollama model turns it into a
+A tiny local website: type a question, a hosted LLM (Gemini or Groq) turns it into a
 MongoDB query, the query runs against your local MongoDB, and you see both
 the generated query and the results.
 
@@ -10,7 +10,7 @@ Browser (static/index.html)
    ▼
 FastAPI backend (app.py)
    │  1. reads your DB's collection/field names
-   │  2. asks Ollama to translate the question into a JSON query
+   │  2. asks the LLM to translate the question into a JSON query
    │  3. validates + runs that query with pymongo
    ▼
 MongoDB (localhost:27017)
@@ -21,11 +21,7 @@ MongoDB (localhost:27017)
 - **MongoDB** running locally (default `mongodb://localhost:27017`).
   Any edition works — Community Server installed natively, or via Docker:
   `docker run -d -p 27017:27017 --name local-mongo mongo`
-- **Ollama** installed and running: https://ollama.com
-  Then pull a model that's decent at following JSON instructions, e.g.:
-  ```
-  ollama pull llama3.1
-  ```
+- **An API key** for either Google Gemini (`GEMINI_API_KEY`) or Groq (`GROQ_API_KEY`).
 - **Python 3.9+**
 
 ## 2. Install
@@ -39,16 +35,12 @@ pip install -r requirements.txt
 
 ## 3. Configure (optional)
 
-Defaults assume MongoDB on localhost, Ollama on localhost with model
-`llama3.1`, and `test` as the *default* database. `MONGO_DB` is only a
-default now — see "Multiple databases" below for targeting others without
-restarting the server.
+Defaults assume MongoDB on localhost and use Gemini 2.0 Flash or Llama 3.3 70B (Groq).
 
 ```bash
 export MONGO_URI="mongodb://localhost:27017"
-export MONGO_DB="your_database_name"
-export OLLAMA_URL="http://localhost:11434"
-export OLLAMA_MODEL="llama3.1"
+export GEMINI_API_KEY="your_api_key_here"
+export GROQ_API_KEY="your_api_key_here"
 ```
 
 ## 4. Run
@@ -57,27 +49,27 @@ export OLLAMA_MODEL="llama3.1"
 uvicorn app:app --reload --port 8000
 ```
 
-Open **http://localhost:8000** — the two status dots in the top bar show
-whether Mongo and Ollama are reachable.
+Open **http://localhost:8000** — the three status dots in the top bar show
+whether Mongo, Groq, and Gemini are active and reachable. You can switch between models and providers from the UI dropdown.
 
 ## What it can (and can't) do
 
 - **Reads run immediately:** `find`, `aggregate`, `count`, `distinct`.
 - **Writes require you to confirm:** `create_collection`, `insert_many`,
-  `update_many`, and `delete_many`. The model can *propose* one of these,
+  `update_many`, `delete_many`, and `drop_database`. The model can *propose* one of these,
   but it never runs automatically — you see the exact operation first and
   click **Confirm & run** yourself. Click Cancel and nothing happens.
-- **Updates and deletes show you the blast radius first.** Before you can
-  confirm an `update_many` or `delete_many`, the app runs a read-only lookup
-  of exactly which documents the filter matches — a count plus a sample —
-  so you know what you're about to touch. A delete preview is styled
+- **Destructive operations show you the blast radius first.** Before you can
+  confirm an `update_many`, `delete_many`, or `drop_database`, the app runs a read-only lookup
+  of exactly which documents/collections it will affect — a count plus a sample —
+  so you know what you're about to touch. A destructive preview is styled
   differently (red) to make it hard to miss.
 - `update_many` only accepts a fixed set of update operators (`$set`,
   `$unset`, `$inc`, `$push`, `$pull`, `$addToSet`, `$rename`, `$min`, `$max`,
   `$mul`) — never a raw replacement document, so a generated update can't
   silently overwrite a document's whole shape.
 - `delete_many` refuses an empty filter — it can never wipe an entire
-  collection in one shot. There is still no `drop` path at all.
+  collection in one shot. `drop_database` permanently destroys an entire database.
 - Both `update_many` and `delete_many` are capped at 500 matched documents;
   anything broader is rejected before it touches the database — narrow your
   filter instead.
@@ -95,8 +87,7 @@ whether Mongo and Ollama are reachable.
 The database selector in the top bar lists every non-system database on
 your MongoDB server (`admin`/`local`/`config` are always excluded and
 can't be targeted). Pick one and every question, write preview, and
-confirm targets that database — no restart needed. `MONGO_DB` only sets
-which one is selected by default on load.
+confirm targets that database — no restart needed. If a database is dropped, the dropdown immediately refreshes and prompts you to select or create a new one.
 
 ## Tuning quality
 
