@@ -288,6 +288,7 @@ async def health(db: Optional[str] = Query(default=None)):
     return {
         "mongo_ok": mongo_ok,
         "ollama_ok": llm_ok,  # kept for backwards compat; reflects whichever provider is active
+        "llm_ok": llm_ok,     # explicit alias so the frontend doesn't break if "ollama_ok" is ever removed
         "llm_provider": active["provider"],
         "model": active["model"],
         "db": db_name,
